@@ -1,10 +1,32 @@
-# Prédiction de l'accès FTTH au Togo
+# 📡 Prédiction de l'accès à la fibre (FTTH) au Togo
 
-Projet réalisé par **Alfred Kwami BIAM** dans le cadre du programme **African Citizen Data Scientist (ACDS)**.
+**Quels ménages togolais ont accès à la fibre optique ? Un modèle de machine learning qui combine
+données de recensement et imagerie satellite, et qui dit honnêtement où il cesse d'être fiable.**
+
+[![CI](https://github.com/mysteriodataweb/ACDS_FBER_ACCESS_PRED/actions/workflows/ci.yml/badge.svg)](https://github.com/mysteriodataweb/ACDS_FBER_ACCESS_PRED/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-pipeline-F7931E?logo=scikitlearn&logoColor=white)
+![XGBoost](https://img.shields.io/badge/XGBoost%20·%20LightGBM-boosting-189FDD)
+![SHAP](https://img.shields.io/badge/SHAP-interprétabilité-8A2BE2)
+![Tests](https://img.shields.io/badge/tests-23%20passing-success?logo=pytest&logoColor=white)
+
+Projet réalisé par **Alfred Kwami BIAM** dans le cadre du programme **African Citizen Data Scientist (ACDS)**
+(École Centrale Casablanca).
 
 L'objectif est d'estimer, pour chaque ménage togolais, la probabilité d'avoir accès à la fibre optique
 (*FTTH – Fiber to the Home*) à partir de données socio-démographiques (recensement) et de 4 000 features
 géospatiales [MOSAIKS](https://www.mosaiks.org/) extraites d'images satellites.
+
+## En bref
+
+| | |
+|---|---|
+| **Données** | 30 558 ménages · 39 variables de recensement retenues · 4 000 features satellites MOSAIKS · 423 tuiles |
+| **Cible** | accès à la fibre (classes équilibrées : 48,8 % / 51,2 %) |
+| **Modèles comparés** | régression logistique, Random Forest, XGBoost, LightGBM, SVM, MLP |
+| **Meilleur modèle** | Random Forest : **AUC 0,874** sur le test, rappel 0,862 |
+| **Limite mesurée** | AUC **0,632** sur des zones jamais vues (validation croisée spatiale) |
+| **Livrables** | notebook commenté, package Python (`ftth-train`, `ftth-predict`), tests et CI, [rapport pour décideurs](RAPPORT_PRESENTATION.md), [audit](docs/AUDIT.md) |
 
 ## Résultats
 
@@ -15,6 +37,20 @@ sur le train puis évalué une seule fois sur le test :
 |---|---|---|---|---|---|
 | Random Forest | 0,874 | 0,830 | 0,828 | 0,801 | 0,862 |
 
+Comparaison des six modèles (validation croisée 5 plis sur le train, prétraitement réappris dans chaque
+pli ; AUC test donnée à titre indicatif, le choix ne s'est pas fait dessus) :
+
+| Modèle | AUC CV (± écart-type) | F1 CV | AUC test |
+|---|---|---|---|
+| **Random Forest** | **0,860 ± 0,005** | **0,818** | **0,874** |
+| XGBoost | 0,855 ± 0,005 | 0,807 | 0,868 |
+| LightGBM | 0,852 ± 0,003 | 0,812 | 0,861 |
+| MLP | 0,828 ± 0,002 | 0,785 | 0,834 |
+| SVM | 0,778 ± 0,005 | 0,691 | 0,785 |
+| Régression logistique | 0,681 ± 0,015 | 0,618 | 0,670 |
+
+![Courbes ROC des six modèles et matrice de confusion du Random Forest](Output/roc_curves_comparison.png)
+
 > **À retenir sur la portée du modèle.** Les features MOSAIKS décrivent une tuile satellite, et les
 > 30 558 ménages ne couvrent que **423 tuiles** : 99,9 % des ménages du test sont dans une tuile déjà vue à
 > l'entraînement. Une simple moyenne du taux d'accès par tuile atteint déjà une AUC de **0,849**, et
@@ -23,6 +59,14 @@ sur le train puis évalué une seule fois sur le test :
 > Le modèle est donc fiable pour **prioriser des ménages dans des zones déjà enquêtées**, pas pour
 > découvrir de nouvelles zones de déploiement. Détails dans le notebook (section XI) et dans
 > [`docs/AUDIT.md`](docs/AUDIT.md).
+
+| Tuiles connues vs tuiles jamais vues | Variables les plus influentes (SHAP) |
+|---|---|
+| ![AUC en validation croisée aléatoire et spatiale](Output/spatial_validation.png) | ![Importance SHAP moyenne du Random Forest](Output/shap_importance.png) |
+
+Les six composantes satellites dominent la prédiction : c'est la zone qui compte d'abord. Au sein
+d'une zone, le compteur électrique dans la concession, le logement moderne, la taille du ménage et
+l'électroménager affinent l'estimation. Toutes les figures sont dans [`Output/`](Output/).
 
 ## Installation
 
